@@ -26,7 +26,7 @@ Most endpoints require a JWT token for authentication. You must first authentica
    - Navigate to the `flask-backend` directory.
    - Run the server:
      ```bash
-     python3 app.py
+     python3 main.py
      ```
    - Ensure the server is running on http://localhost:5001.
 3. **MongoDB Running**:
@@ -37,6 +37,8 @@ Most endpoints require a JWT token for authentication. You must first authentica
      ```
      MONGO_URI=mongodb://localhost:27017
      SECRET_KEY=your-secret-key
+     SLACKBOT_API_KEY='a key'
+     DB_NAME = 'your database name'
      ```
 
 ## Authentication: Obtaining a JWT Token
@@ -60,8 +62,7 @@ Content-Type: application/json
 #### Body (raw JSON)
 ```json
 {
-  "username": "admin",
-  "password": "password123"
+  "email": "email" #this email have to be in the database
 }
 ```
 
@@ -90,8 +91,7 @@ Body:
 Body:
 ```json
 {
-  "username": "admin",
-  "password": "wrongpassword"
+  "email" : "wrong email"
 }
 ```
 Response:
