@@ -1,110 +1,229 @@
 # Inventory Management Dashboard API User Manual
 
+**Rahul Chaudhari, Shibam Pokhrel, Ritika Lama**\
+**Last Updated Apr 22, 2025**
 
+
+## Contents
+
+- Overview
+- Base URL
+- Authentication
+- Prerequisites
+- Authentication: Obtaining a JWT Token
+- Real-Time Database Connection
+- CRUD Operations
+  - 1\. Users Collection
+    - 1.1 Create a User
+    - 1.2 Read Users
+    - 1.3 Read a Specific User
+    - 1.4 Read Current User
+    - 1.5 Update a User
+    - 1.6 Delete a User
+  - 2\. Vendors Collection
+    - 2.1 Create a Vendor
+    - 2.2 Read Vendors
+    - 2.3 Read a Specific Vendor
+    - 2.4 Read Items by Vendor
+    - 2.5 Update a Vendor
+    - 2.6 Delete a Vendor
+  - 3\. InventoryItems Collection
+    - 3.1 Create an Inventory Item
+    - 3.2 Read Inventory Items
+    - 3.3 Read a Specific Inventory Item
+    - 3.4 Update an Inventory Item
+    - 3.5 Delete an Inventory Item
+  - 4\. Orders Collection
+    - 4.1 Create an Order
+    - 4.2 Read Orders
+    - 4.3 Update an Order
+    - 4.4 Delete an Order
+  - 5\. VendorItems Collection
+    - 5.1 Create a Vendor Item
+    - 5.2 Read Vendor Items
+    - 5.3 Read a Specific Vendor Item
+    - 5.4 Update a Vendor Item
+    - 5.5 Delete a Vendor Item
+  - 6\. Notifications Collection
+    - 6.1 Create a Notification
+    - 6.2 Read Notifications
+    - 6.3 Update a Notification
+    - 6.4 Mark Notifications as Read
+    - 6.5 Delete a Notification
+  - 7\. Logs Collection
+    - 7.1 Create a Log
+    - 7.2 Read Logs
+    - 7.3 Update a Log
+    - 7.4 Delete a Log
+  - 8\. InventoryUsage Collection
+    - 8.1 Create an Inventory Usage Record
+    - 8.2 Read Inventory Usage Records
+    - 8.3 Read Usage by Item
+    - 8.4 Update an Inventory Usage Record
+    - 8.5 Delete an Inventory Usage Record
+  - 9\. SlackManagement Collection
+    - 9.1 Create a Slack Management Record
+    - 9.2 Read Slack Management Records
+    - 9.3 Update a Slack Management Record
+- Additional Endpoints
+  - Logout
+  - Get Statistics
+- Conclusion
+- Authentication
+- Common Response Codes
+- Testing with Postman
+- Contact
 
 ## Overview
 
-This user manual provides detailed instructions on how to use the Inventory Management Dashboard API with Postman. The API is built using Flask and provides endpoints for managing various resources in a MongoDB database (`union_involvement`). The API is secured with JSON Web Tokens (JWT) and includes role-based access control (e.g., only `admin` users can manage users).
+This user manual provides detailed instructions on how to use the Inventory Management Dashboard API with Postman. The API is built using Flask and provides endpoints for managing various resources in a MongoDB database (`union_involvement`). The API is secured with JSON Web Tokens (JWT) and includes role-based access control (e.g., only admin users can manage users). Real-time updates are supported via WebSocket connections using MongoDB change streams.
 
-### Base URL
+## Base URL
 
-The base URL for the API is:
-```
-http://localhost:5001
-```
+The base URL for the API is dynamically fetched from the `config` collection in the `union_involvement` database (field: `api_base_url`). In this manual, it will be represented as `<API_BASE_URL>`. Ensure your database is configured to provide this value.
 
-### Authentication
+## Authentication
 
-Most endpoints require a JWT token for authentication. You must first authenticate using the `/api/login` endpoint to obtain a token, which will be used in the `Authorization` header for subsequent requests.
-
----
+Most endpoints require a JWT token for authentication. You must first authenticate using the `/api/login` endpoint to obtain a token, which will be used in the `Authorization` header for subsequent requests. Authentication is performed using the user’s email, which is verified by the Auth0 client.
 
 ## Prerequisites
 
-1. **Postman Installed**: Download and install Postman from [postman.com](https://www.postman.com/downloads/).
+1. **Postman Installed**: Download and install Postman from postman.com.
 2. **Flask Server Running**:
-   - Navigate to the `flask-backend` directory.
+   - Navigate to the `backend-dev` directory. (if you have done gitclone from the following git repo: `https://github.com/shibampokerail/InventoryManagementSystem.git` )
    - Run the server:
-     ```bash
+
+     ```
      python3 main.py
      ```
-   - Ensure the server is running on http://localhost:5001.
+   - Ensure the server is running and accessible at the URL specified in the `config` collection (`api_base_url`).
 3. **MongoDB Running**:
-   - Ensure MongoDB is running on your system (e.g., mongod).
+   - Ensure MongoDB is running on your system (e.g., `mongod`).
    - The database `union_involvement` should be accessible.
+   - Populate the following collections in the `union_involvement` database:
+     - `config`: Should contain fields `api_base_url` (e.g., `http://localhost:5001`), `api_token`, and `secret_key` (used for JWT authentication).
+     - `slack_management`: Should contain fields like `bot_token`, `app_token`, and `channel_ids` for Slack integration.
 4. **Environment Variables**:
-   - Ensure a `.env` file exists in the flask-backend directory with:
+   - Ensure a `.env` file exists in the `flask-backend` directory with MongoDB connection details:
+
      ```
-     MONGO_URI=mongodb://localhost:27017
-     SECRET_KEY=your-secret-key
-     SLACKBOT_API_KEY='a key'
-     DB_NAME = 'your database name'
+     DB_NAME=union_involvement
+     USERNAME=your_username
+     PASSWORD=your_password
+     LOCALHOST=localhost
+     PORT=27017
+     X-API-KEy = {API key for slackbot to access database}
      ```
+   - The application will construct the MongoDB URI as `mongodb://<USERNAME>:<PASSWORD>@<LOCALHOST>:<PORT>/<DB_NAME>`.
 
 ## Authentication: Obtaining a JWT Token
 
-### Endpoint: `/api/login`
+**Endpoint:** `/api/login`\
+**Description:** Authenticates a user using their email (verified by the Auth0 client) and returns a JWT token for use in subsequent requests.\
+**Method:** POST\
+**URL:** `<API_BASE_URL>/api/login`\
+**Headers:**
 
-#### Description
-Authenticates a user and returns a JWT token for use in subsequent requests.
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
 
-#### Method
-POST
-
-#### URL
-```
-http://localhost:5001/api/login
-```
-
-#### Headers
-Content-Type: application/json
-
-#### Body (raw JSON)
 ```json
 {
-  "email": "email" #this email have to be in the database
+  "email": "john.doe@example.com"
 }
 ```
 
-#### Steps in Postman
+**Steps in Postman:**
+
 1. Open Postman.
 2. Create a new request.
-3. Set the method to POST.
-4. Enter the URL: http://localhost:5001/api/login.
-5. Go to the Headers tab and add:
-   - Key: Content-Type, Value: application/json
-6. Go to the Body tab, select raw, and choose JSON from the dropdown.
+3. Set the method to `POST`.
+4. Enter the URL: `<API_BASE_URL>/api/login`.
+5. Go to the `Headers` tab and add:
+   - Key: `Content-Type`, Value: `application/json`
+6. Go to the `Body` tab, select `raw`, and choose `JSON` from the dropdown.
 7. Enter the body as shown above.
-8. Click Send.
+8. Click `Send`.
 
-#### Expected Response
-Status: 200 OK
-Body:
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
 ```json
 {
-  "access_token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9..."
+  "access_token": "eyJ0eXAi0iJKV1QiLCJhbGci0iJIUzI1NiJ9..."
 }
 ```
 
-#### Error Cases
-**Invalid Credentials**:
-Body:
-```json
-{
-  "email" : "wrong email"
-}
-```
-Response:
-Status: 401 Unauthorized
-Body:
-```json
-{
-  "error": "Invalid credentials"
-}
-```
+**Error Cases:**
 
-#### Notes
-Copy the access_token from the response. You'll need to include it in the Authorization header for all protected endpoints as `Bearer <token>`.
+- **Invalid Email:**\
+  **Body:**
+
+  ```json
+  {
+    "email": "invalid@example.com"
+  }
+  ```
+
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
+
+  ```json
+  {
+    "error": "Invalid email"
+  }
+  ```
+
+**Notes:**\
+Copy the `access_token` from the response. You'll need to include it in the `Authorization` header for all protected endpoints as `Bearer <token>`.
+
+## Real-Time Database Connection
+
+**Description:** The API supports real-time updates through a WebSocket connection at the `/realtime` namespace. This feature allows clients to receive live updates when data in the MongoDB database changes (e.g., new records, updates, or deletions).\
+**Requirements:**
+
+- MongoDB change streams must be enabled on your MongoDB instance. Refer to the MongoDB Change Streams documentation for instructions on enabling this feature.
+- A valid JWT token must be provided as a query parameter (`token`) when connecting to the WebSocket.\
+  **Connection Details:**
+- **Namespace:** `/realtime`
+- **URL:** `ws://<API_BASE_URL>/realtime?token=<your-jwt-token>`
+- **Events:**
+  - `connection_status`: Emitted upon successful connection, with a payload like `{"status": "connected"}`.
+  - The server watches collections using MongoDB change streams and emits updates to connected clients.\
+    **Steps to Connect (Using a WebSocket Client):**
+
+1. Obtain a JWT token using the `/api/login` endpoint.
+2. Connect to the WebSocket using a client (e.g., `socket.io-client` in JavaScript):
+
+   ```javascript
+   import { io } from "socket.io-client";
+   const socket = io("<API_BASE_URL>/realtime", {
+     path: "/socket.io",
+     query: { token: "<your-jwt-token>" },
+     transports: ["websocket"],
+   });
+   socket.on("connection_status", (data) => {
+     console.log(data); // { status: "connected" }
+   });
+   ```
+3. Listen for events emitted by the server for real-time updates.
+
+**Error Cases:**
+
+- **No Token Provided:**\
+  **Response:** Connection rejected with message:
+
+  ```json
+  "No token provided"
+  ```
+- **Invalid Token:**\
+  **Response:** Connection rejected with message:
+
+  ```json
+  "Invalid token: <error-details>"
+  ```
 
 ## CRUD Operations
 
@@ -118,35 +237,29 @@ The API provides Create, Read, Update, and Delete (CRUD) operations for the foll
 - Notifications
 - Logs
 - InventoryUsage
+- SlackManagement
 
-Each operation requires a JWT token in the Authorization header, except for `/api/login`. Some operations (e.g., managing users) are restricted to admin users.
+Each operation requires a JWT token in the `Authorization` header, except for `/api/login`. Some operations (e.g., managing users) are restricted to admin users.
 
-### General Headers for Protected Endpoints
-- Authorization: Bearer <your-jwt-token>
-- Content-Type: application/json (for POST and PUT requests)
+**General Headers for Protected Endpoints:**
 
-## 1. Users Collection
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json` (for POST and PUT requests)
 
-### 1.1 Create a User
+### 1. Users Collection
 
-#### Endpoint: `/api/users`
+#### 1.1 Create a User
 
-#### Description
-Creates a new user in the Users collection. Restricted to admin users.
+**Endpoint:** `/api/users`\
+**Description:** Creates a new user in the `Users` collection. Restricted to admin users. The `slackId` field can be validated against the `slack_management` collection to ensure it corresponds to a valid Slack user (e.g., by checking `channel_ids` or tokens).\
+**Method:** POST\
+**URL:** `<API_BASE_URL>/api/users`\
+**Headers:**
 
-#### Method
-POST
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
 
-#### URL
-```
-http://localhost:5001/api/users
-```
-
-#### Headers
-- Authorization: Bearer <your-jwt-token>
-- Content-Type: application/json
-
-#### Body (raw JSON)
 ```json
 {
   "name": "John Doe",
@@ -156,18 +269,20 @@ http://localhost:5001/api/users
 }
 ```
 
-#### Steps in Postman
-1. Set the method to POST.
-2. Enter the URL: http://localhost:5001/api/users.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-   - Content-Type: application/json
-4. Go to the Body tab, select raw, choose JSON, and enter the body as shown above.
-5. Click Send.
+**Steps in Postman:**
 
-#### Expected Response
-Status: 201 Created
-Body:
+1. Set the method to `POST`.
+2. Enter the URL: `<API_BASE_URL>/api/users`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Go to the `Body` tab, select `raw`, choose `JSON`, and enter the body as shown above.
+5. Click `Send`.
+
+**Expected Response:**\
+**Status:** 201 Created\
+**Body:**
+
 ```json
 {
   "_id": "some-object-id",
@@ -179,63 +294,60 @@ Body:
 }
 ```
 
-#### Error Cases
-**Missing Fields**:
-Body:
-```json
-{
-  "name": "John Doe",
-  "email": "john.doe@example.com",
-  "role": "user"
-}
-```
-Response:
-Status: 400 Bad Request
-Body:
-```json
-{
-  "error": "Missing required fields: name, email, role, slackId"
-}
-```
+**Error Cases:**
 
-**Unauthorized**:
-If the user is not an admin, the response will be:
-Status: 403 Forbidden
-Body:
-```json
-{
-  "error": "Only admins can perform this action"
-}
-```
+- **Missing Fields:**\
+  **Body:**
 
-### 1.2 Read Users
+  ```json
+  {
+    "name": "John Doe",
+    "email": "john.doe@example.com",
+    "role": "user"
+  }
+  ```
 
-#### Endpoint: `/api/users`
+  **Response:**\
+  **Status:** 400 Bad Request\
+  **Body:**
 
-#### Description
-Retrieves all users from the Users collection.
+  ```json
+  {
+    "error": "Missing required fields: name, email, role, slackId"
+  }
+  ```
+- **Unauthorized:** If the user is not an admin:\
+  **Response:**\
+  **Status:** 403 Forbidden\
+  **Body:**
 
-#### Method
-GET
+  ```json
+  {
+    "error": "Only admins can perform this action"
+  }
+  ```
 
-#### URL
-```
-http://localhost:5001/api/users
-```
+#### 1.2 Read Users
 
-#### Headers
-Authorization: Bearer <your-jwt-token>
+**Endpoint:** `/api/users`\
+**Description:** Retrieves all users from the `Users` collection.\
+**Method:** GET\
+**URL:** `<API_BASE_URL>/api/users`\
+**Headers:**
 
-#### Steps in Postman
-1. Set the method to GET.
-2. Enter the URL: http://localhost:5001/api/users.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-4. Click Send.
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
 
-#### Expected Response
-Status: 200 OK
-Body:
+1. Set the method to `GET`.
+2. Enter the URL: `<API_BASE_URL>/api/users`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
 ```json
 [
   {
@@ -249,38 +361,133 @@ Body:
 ]
 ```
 
-#### Error Cases
-**Unauthorized**:
-If no token is provided or the token is invalid:
-Status: 401 Unauthorized
-Body:
+**Error Cases:**
+
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
+
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
+
+#### 1.3 Read a Specific User
+
+**Endpoint:** `/api/users/<id>`\
+**Description:** Retrieves a specific user by their `_id` from the `Users` collection.\
+**Method:** GET\
+**URL:** `<API_BASE_URL>/api/users/<id>`\
+Replace `<id>` with the `_id` of the user to retrieve.\
+**Headers:**
+
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
+
+1. Set the method to `GET`.
+2. Enter the URL: `<API_BASE_URL>/api/users/<id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
 ```json
 {
-  "msg": "Missing Authorization Header"
+  "_id": "some-object-id",
+  "name": "John Doe",
+  "email": "john.doe@example.com",
+  "role": "user",
+  "slackId": "U1234567890",
+  "created_at": "2025-03-31T12:00:00Z"
 }
 ```
 
-### 1.3 Update a User
+**Error Cases:**
 
-#### Endpoint: `/api/users/<id>`
+- **User Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-#### Description
-Updates an existing user in the Users collection. Restricted to admin users.
+  ```json
+  {
+    "error": "User not found"
+  }
+  ```
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
 
-#### Method
-PUT
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
 
-#### URL
+#### 1.4 Read Current User
+
+**Endpoint:** `/api/users/me`\
+**Description:** Retrieves the currently authenticated user’s details from the `Users` collection.\
+**Method:** GET\
+**URL:** `<API_BASE_URL>/api/users/me`\
+**Headers:**
+
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
+
+1. Set the method to `GET`.
+2. Enter the URL: `<API_BASE_URL>/api/users/me`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
+```json
+{
+  "_id": "some-object-id",
+  "name": "John Doe",
+  "email": "john.doe@example.com",
+  "role": "user",
+  "slackId": "U1234567890",
+  "created_at": "2025-03-31T12:00:00Z"
+}
 ```
-http://localhost:5001/api/users/<id>
-```
-Replace `<id>` with the _id of the user to update.
 
-#### Headers
-- Authorization: Bearer <your-jwt-token>
-- Content-Type: application/json
+**Error Cases:**
 
-#### Body (raw JSON)
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
+
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
+
+#### 1.5 Update a User
+
+**Endpoint:** `/api/users/<id>`\
+**Description:** Updates an existing user in the `Users` collection. Restricted to admin users.\
+**Method:** PUT\
+**URL:** `<API_BASE_URL>/api/users/<id>`\
+Replace `<id>` with the `_id` of the user to update.\
+**Headers:**
+
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
+
 ```json
 {
   "name": "Jane Doe",
@@ -288,123 +495,114 @@ Replace `<id>` with the _id of the user to update.
 }
 ```
 
-#### Steps in Postman
-1. Set the method to PUT.
-2. Enter the URL: http://localhost:5001/api/users/<id>.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-   - Content-Type: application/json
-4. Go to the Body tab, select raw, choose JSON, and enter the body as shown above.
-5. Click Send.
+**Steps in Postman:**
 
-#### Expected Response
-Status: 200 OK
-Body:
+1. Set the method to `PUT`.
+2. Enter the URL: `<API_BASE_URL>/api/users/<id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Go to the `Body` tab, select `raw`, choose `JSON`, and enter the body as shown above.
+5. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
 ```json
 {
   "message": "User updated successfully"
 }
 ```
 
-#### Error Cases
-**User Not Found**:
-If the specified _id does not exist:
-Status: 404 Not Found
-Body:
-```json
-{
-  "error": "User not found"
-}
-```
+**Error Cases:**
 
-**Unauthorized**:
-If the user is not an admin:
-Status: 403 Forbidden
-Body:
-```json
-{
-  "error": "Only admins can perform this action"
-}
-```
+- **User Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-### 1.4 Delete a User
+  ```json
+  {
+    "error": "User not found"
+  }
+  ```
+- **Unauthorized:** If the user is not an admin:\
+  **Response:**\
+  **Status:** 403 Forbidden\
+  **Body:**
 
-#### Endpoint: `/api/users/<id>`
+  ```json
+  {
+    "error": "Only admins can perform this action"
+  }
+  ```
 
-#### Description
-Deletes a user from the Users collection. Restricted to admin users.
+#### 1.6 Delete a User
 
-#### Method
-DELETE
+**Endpoint:** `/api/users/<id>`\
+**Description:** Deletes a user from the `Users` collection. Restricted to admin users.\
+**Method:** DELETE\
+**URL:** `<API_BASE_URL>/api/users/<id>`\
+Replace `<id>` with the `_id` of the user to delete.\
+**Headers:**
 
-#### URL
-```
-http://localhost:5001/api/users/<id>
-```
-Replace `<id>` with the _id of the user to delete.
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
 
-#### Headers
-Authorization: Bearer <your-jwt-token>
+1. Set the method to `DELETE`.
+2. Enter the URL: `<API_BASE_URL>/api/users/<id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
 
-#### Steps in Postman
-1. Set the method to DELETE.
-2. Enter the URL: http://localhost:5001/api/users/<id>.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-4. Click Send.
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
 
-#### Expected Response
-Status: 200 OK
-Body:
 ```json
 {
   "message": "User deleted successfully"
 }
 ```
 
-#### Error Cases
-**User Not Found**:
-If the specified _id does not exist:
-Status: 404 Not Found
-Body:
-```json
-{
-  "error": "User not found"
-}
-```
+**Error Cases:**
 
-**Unauthorized**:
-If the user is not an admin:
-Status: 403 Forbidden
-Body:
-```json
-{
-  "error": "Only admins can perform this action"
-}
-```
+- **User Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-## 2. Vendors Collection
+  ```json
+  {
+    "error": "User not found"
+  }
+  ```
+- **Unauthorized:** If the user is not an admin:\
+  **Response:**\
+  **Status:** 403 Forbidden\
+  **Body:**
 
-### 2.1 Create a Vendor
+  ```json
+  {
+    "error": "Only admins can perform this action"
+  }
+  ```
 
-#### Endpoint: `/api/vendors`
+### 2. Vendors Collection
 
-#### Description
-Creates a new vendor in the Vendors collection.
+#### 2.1 Create a Vendor
 
-#### Method
-POST
+**Endpoint:** `/api/vendors`\
+**Description:** Creates a new vendor in the `Vendors` collection.\
+**Method:** POST\
+**URL:** `<API_BASE_URL>/api/vendors`\
+**Headers:**
 
-#### URL
-```
-http://localhost:5001/api/vendors
-```
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
 
-#### Headers
-- Authorization: Bearer <your-jwt-token>
-- Content-Type: application/json
-
-#### Body (raw JSON)
 ```json
 {
   "name": "Vendor Inc.",
@@ -412,18 +610,20 @@ http://localhost:5001/api/vendors
 }
 ```
 
-#### Steps in Postman
-1. Set the method to POST.
-2. Enter the URL: http://localhost:5001/api/vendors.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-   - Content-Type: application/json
-4. Go to the Body tab, select raw, choose JSON, and enter the body as shown above.
-5. Click Send.
+**Steps in Postman:**
 
-#### Expected Response
-Status: 201 Created
-Body:
+1. Set the method to `POST`.
+2. Enter the URL: `<API_BASE_URL>/api/vendors`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Go to the `Body` tab, select `raw`, choose `JSON`, and enter the body as shown above.
+5. Click `Send`.
+
+**Expected Response:**\
+**Status:** 201 Created\
+**Body:**
+
 ```json
 {
   "_id": "some-object-id",
@@ -433,51 +633,48 @@ Body:
 }
 ```
 
-#### Error Cases
-**Missing Fields**:
-Body:
-```json
-{
-  "contact": "vendor@example.com"
-}
-```
-Response:
-Status: 400 Bad Request
-Body:
-```json
-{
-  "error": "Missing required field: name"
-}
-```
+**Error Cases:**
 
-### 2.2 Read Vendors
+- **Missing Fields:**\
+  **Body:**
 
-#### Endpoint: `/api/vendors`
+  ```json
+  {
+    "contact": "vendor@example.com"
+  }
+  ```
 
-#### Description
-Retrieves all vendors from the Vendors collection.
+  **Response:**\
+  **Status:** 400 Bad Request\
+  **Body:**
 
-#### Method
-GET
+  ```json
+  {
+    "error": "Missing required field: name"
+  }
+  ```
 
-#### URL
-```
-http://localhost:5001/api/vendors
-```
+#### 2.2 Read Vendors
 
-#### Headers
-Authorization: Bearer <your-jwt-token>
+**Endpoint:** `/api/vendors`\
+**Description:** Retrieves all vendors from the `Vendors` collection.\
+**Method:** GET\
+**URL:** `<API_BASE_URL>/api/vendors`\
+**Headers:**
 
-#### Steps in Postman
-1. Set the method to GET.
-2. Enter the URL: http://localhost:5001/api/vendors.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-4. Click Send.
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
 
-#### Expected Response
-Status: 200 OK
-Body:
+1. Set the method to `GET`.
+2. Enter the URL: `<API_BASE_URL>/api/vendors`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
 ```json
 [
   {
@@ -489,38 +686,142 @@ Body:
 ]
 ```
 
-#### Error Cases
-**Unauthorized**:
-If no token is provided or the token is invalid:
-Status: 401 Unauthorized
-Body:
+**Error Cases:**
+
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
+
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
+
+#### 2.3 Read a Specific Vendor
+
+**Endpoint:** `/api/vendors/<vendor_id>`\
+**Description:** Retrieves a specific vendor by their `_id` from the `Vendors` collection.\
+**Method:** GET\
+**URL:** `<API_BASE_URL>/api/vendors/<vendor_id>`\
+Replace `<vendor_id>` with the `_id` of the vendor to retrieve.\
+**Headers:**
+
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
+
+1. Set the method to `GET`.
+2. Enter the URL: `<API_BASE_URL>/api/vendors/<vendor_id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
 ```json
 {
-  "msg": "Missing Authorization Header"
+  "_id": "some-object-id",
+  "name": "Vendor Inc.",
+  "contact": "vendor@example.com",
+  "created_at": "2025-03-31T12:00:00Z"
 }
 ```
 
-### 2.3 Update a Vendor
+**Error Cases:**
 
-#### Endpoint: `/api/vendors/<id>`
+- **Vendor Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-#### Description
-Updates an existing vendor in the Vendors collection.
+  ```json
+  {
+    "error": "Vendor not found"
+  }
+  ```
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
 
-#### Method
-PUT
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
 
-#### URL
+#### 2.4 Read Items by Vendor
+
+**Endpoint:** `/api/vendors/<vendor_id>/items`\
+**Description:** Retrieves all items associated with a specific vendor from the `VendorItems` collection.\
+**Method:** GET\
+**URL:** `<API_BASE_URL>/api/vendors/<vendor_id>/items`\
+Replace `<vendor_id>` with the `_id` of the vendor.\
+**Headers:**
+
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
+
+1. Set the method to `GET`.
+2. Enter the URL: `<API_BASE_URL>/api/vendors/<vendor_id>/items`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
+```json
+[
+  {
+    "_id": "some-object-id",
+    "vendorId": "some-vendor-id",
+    "itemId": "some-item-id",
+    "created_at": "2025-03-31T12:00:00Z"
+  }
+]
 ```
-http://localhost:5001/api/vendors/<id>
-```
-Replace `<id>` with the _id of the vendor to update.
 
-#### Headers
-- Authorization: Bearer <your-jwt-token>
-- Content-Type: application/json
+**Error Cases:**
 
-#### Body (raw JSON)
+- **Vendor Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
+
+  ```json
+  {
+    "error": "Vendor not found"
+  }
+  ```
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
+
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
+
+#### 2.5 Update a Vendor
+
+**Endpoint:** `/api/vendors/<id>`\
+**Description:** Updates an existing vendor in the `Vendors` collection.\
+**Method:** PUT\
+**URL:** `<API_BASE_URL>/api/vendors/<id>`\
+Replace `<id>` with the `_id` of the vendor to update.\
+**Headers:**
+
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
+
 ```json
 {
   "name": "Updated Vendor Inc.",
@@ -528,223 +829,282 @@ Replace `<id>` with the _id of the vendor to update.
 }
 ```
 
-#### Steps in Postman
-1. Set the method to PUT.
-2. Enter the URL: http://localhost:5001/api/vendors/<id>.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-   - Content-Type: application/json
-4. Go to the Body tab, select raw, choose JSON, and enter the body as shown above.
-5. Click Send.
+**Steps in Postman:**
 
-#### Expected Response
-Status: 200 OK
-Body:
+1. Set the method to `PUT`.
+2. Enter the URL: `<API_BASE_URL>/api/vendors/<id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Go to the `Body` tab, select `raw`, choose `JSON`, and enter the body as shown above.
+5. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
 ```json
 {
   "message": "Vendor updated successfully"
 }
 ```
 
-#### Error Cases
-**Vendor Not Found**:
-If the specified _id does not exist:
-Status: 404 Not Found
-Body:
-```json
-{
-  "error": "Vendor not found"
-}
-```
+**Error Cases:**
 
-### 2.4 Delete a Vendor
+- **Vendor Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-#### Endpoint: `/api/vendors/<id>`
+  ```json
+  {
+    "error": "Vendor not found"
+  }
+  ```
 
-#### Description
-Deletes a vendor from the Vendors collection.
+#### 2.6 Delete a Vendor
 
-#### Method
-DELETE
+**Endpoint:** `/api/vendors/<id>`\
+**Description:** Deletes a vendor from the `Vendors` collection.\
+**Method:** DELETE\
+**URL:** `<API_BASE_URL>/api/vendors/<id>`\
+Replace `<id>` with the `_id` of the vendor to delete.\
+**Headers:**
 
-#### URL
-```
-http://localhost:5001/api/vendors/<id>
-```
-Replace `<id>` with the _id of the vendor to delete.
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
 
-#### Headers
-Authorization: Bearer <your-jwt-token>
+1. Set the method to `DELETE`.
+2. Enter the URL: `<API_BASE_URL>/api/vendors/<id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
 
-#### Steps in Postman
-1. Set the method to DELETE.
-2. Enter the URL: http://localhost:5001/api/vendors/<id>.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-4. Click Send.
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
 
-#### Expected Response
-Status: 200 OK
-Body:
 ```json
 {
   "message": "Vendor deleted successfully"
 }
 ```
 
-#### Error Cases
-**Vendor Not Found**:
-If the specified _id does not exist:
-Status: 404 Not Found
-Body:
+**Error Cases:**
+
+- **Vendor Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
+
+  ```json
+  {
+    "error": "Vendor not found"
+  }
+  ```
+
+### 3. InventoryItems Collection
+
+#### 3.1 Create an Inventory Item
+
+**Endpoint:** `/api/inventory-items`\
+**Description:** Creates a new inventory item in the `InventoryItems` collection.\
+**Method:** POST\
+**URL:** `<API_BASE_URL>/api/inventory-items`\
+**Headers:**
+
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
+
 ```json
 {
-  "error": "Vendor not found"
+  "name": "Stapler",
+  "description": "Standard office stapleras",
+  "category": "Office Equipement",
+  "quantity": 4,
+  "minQuantity": 5,
+  "unit": "pieces",
+  "location": "Student Union",
+  "status": "AVAILABLE",
+  "condition": "LOST"
 }
 ```
 
-## 3. InventoryItems Collection
+**Steps in Postman:**
 
-### 3.1 Create an Inventory Item
+1. Set the method to `POST`.
+2. Enter the URL: `<API_BASE_URL>/api/inventory-items`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Go to the `Body` tab, select `raw`, choose `JSON`, and enter the body as shown above.
+5. Click `Send`.
 
-#### Endpoint: `/api/inventory-items`
+**Expected Response:**\
+**Status:** 201 Created\
+**Body:**
 
-#### Description
-Creates a new inventory item in the InventoryItems collection.
-
-#### Method
-POST
-
-#### URL
-```
-http://localhost:5001/api/inventory-items
-```
-
-#### Headers
-- Authorization: Bearer <your-jwt-token>
-- Content-Type: application/json
-
-#### Body (raw JSON)
 ```json
 {
-  "name": "Item A",
-  "quantity": 100,
-  "location": "Warehouse 1"
+  "name": "Stapler",
+  "description": "Standard office stapleras",
+  "category": "Office Equipement",
+  "quantity": 4,
+  "minQuantity": 5,
+  "unit": "pieces",
+  "location": "Student Union",
+  "status": "AVAILABLE",
+  "condition": "LOST"
 }
 ```
 
-#### Steps in Postman
-1. Set the method to POST.
-2. Enter the URL: http://localhost:5001/api/inventory-items.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-   - Content-Type: application/json
-4. Go to the Body tab, select raw, choose JSON, and enter the body as shown above.
-5. Click Send.
+**Error Cases:**
 
-#### Expected Response
-Status: 201 Created
-Body:
-```json
-{
-  "_id": "some-object-id",
-  "name": "Item A",
-  "quantity": 100,
-  "location": "Warehouse 1",
-  "created_at": "2025-03-31T12:00:00Z"
-}
-```
+- **Missing Fields:**\
+  **Body:**
 
-#### Error Cases
-**Missing Fields**:
-Body:
-```json
-{
-  "name": "Item A",
-  "location": "Warehouse 1"
-}
-```
-Response:
-Status: 400 Bad Request
-Body:
-```json
-{
-  "error": "Missing required fields: name, quantity, location"
-}
-```
+  ```json
+  {
+    "name": "Item A",
+    "location": "Warehouse 1"
+  }
+  ```
 
-### 3.2 Read Inventory Items
+  **Response:**\
+  **Status:** 400 Bad Request\
+  **Body:**
 
-#### Endpoint: `/api/inventory-items`
+  ```json
+  {
+    "error": "Missing required fields: name, quantity, location"
+  }
+  ```
 
-#### Description
-Retrieves all inventory items from the InventoryItems collection.
+#### 3.2 Read Inventory Items
 
-#### Method
-GET
+**Endpoint:** `/api/inventory-items`\
+**Description:** Retrieves all inventory items from the `InventoryItems` collection.\
+**Method:** GET\
+**URL:** `<API_BASE_URL>/api/inventory-items`\
+**Headers:**
 
-#### URL
-```
-http://localhost:5001/api/inventory-items
-```
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
 
-#### Headers
-Authorization: Bearer <your-jwt-token>
+1. Set the method to `GET`.
+2. Enter the URL: `<API_BASE_URL>/api/inventory-items`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
 
-#### Steps in Postman
-1. Set the method to GET.
-2. Enter the URL: http://localhost:5001/api/inventory-items.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-4. Click Send.
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
 
-#### Expected Response
-Status: 200 OK
-Body:
 ```json
 [
   {
     "_id": "some-object-id",
-    "name": "Item A",
-    "quantity": 100,
-    "location": "Warehouse 1",
-    "created_at": "2025-03-31T12:00:00Z"
+      "name": "Stapler",
+      "description": "Standard office stapleras",
+      "category": "Office Equipement",
+      "quantity": 4,
+      "minQuantity": 5,
+      "unit": "pieces",
+      "location": "Student Union",
+      "status": "AVAILABLE",
+      "condition": "LOST"
   }
 ]
 ```
 
-#### Error Cases
-**Unauthorized**:
-If no token is provided or the token is invalid:
-Status: 401 Unauthorized
-Body:
+**Error Cases:**
+
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
+
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
+
+#### 3.3 Read a Specific Inventory Item
+
+**Endpoint:** `/api/inventory-items/<item_id>`\
+**Description:** Retrieves a specific inventory item by its `_id` from the `InventoryItems` collection.\
+**Method:** GET\
+**URL:** `<API_BASE_URL>/api/inventory-items/<item_id>`\
+Replace `<item_id>` with the `_id` of the inventory item to retrieve.\
+**Headers:**
+
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
+
+1. Set the method to `GET`.
+2. Enter the URL: `<API_BASE_URL>/api/inventory-items/<item_id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
 ```json
 {
-  "msg": "Missing Authorization Header"
+  "_id": "some-object-id",
+  "name": "Stapler",
+  "description": "Standard office stapleras",
+  "category": "Office Equipement",
+  "quantity": 4,
+  "minQuantity": 5,
+  "unit": "pieces",
+  "location": "Student Union",
+  "status": "AVAILABLE",
+  "condition": "LOST"
 }
 ```
 
-### 3.3 Update an Inventory Item
+**Error Cases:**
 
-#### Endpoint: `/api/inventory-items/<id>`
+- **Inventory Item Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-#### Description
-Updates an existing inventory item in the InventoryItems collection.
+  ```json
+  {
+    "error": "Inventory item not found"
+  }
+  ```
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
 
-#### Method
-PUT
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
 
-#### URL
-```
-http://localhost:5001/api/inventory-items/<id>
-```
-Replace `<id>` with the _id of the inventory item to update.
+#### 3.4 Update an Inventory Item
 
-#### Headers
-- Authorization: Bearer <your-jwt-token>
-- Content-Type: application/json
+**Endpoint:** `/api/inventory-items/<id>`\
+**Description:** Updates an existing inventory item in the `InventoryItems` collection.\
+**Method:** PUT\
+**URL:** `<API_BASE_URL>/api/inventory-items/<id>`\
+Replace `<id>` with the `_id` of the inventory item to update.\
+**Headers:**
 
-#### Body (raw JSON)
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
+
 ```json
 {
   "quantity": 150,
@@ -752,226 +1112,214 @@ Replace `<id>` with the _id of the inventory item to update.
 }
 ```
 
-#### Steps in Postman
-1. Set the method to PUT.
-2. Enter the URL: http://localhost:5001/api/inventory-items/<id>.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-   - Content-Type: application/json
-4. Go to the Body tab, select raw, choose JSON, and enter the body as shown above.
-5. Click Send.
+**Steps in Postman:**
 
-#### Expected Response
-Status: 200 OK
-Body:
+1. Set the method to `PUT`.
+2. Enter the URL: `<API_BASE_URL>/api/inventory-items/<id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Go to the `Body` tab, select `raw`, choose `JSON`, and enter the body as shown above.
+5. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
 ```json
 {
   "message": "Inventory item updated successfully"
 }
 ```
 
-#### Error Cases
-**Inventory Item Not Found**:
-If the specified _id does not exist:
-Status: 404 Not Found
-Body:
-```json
-{
-  "error": "Inventory item not found"
-}
-```
+**Error Cases:**
 
-### 3.4 Delete an Inventory Item
+- **Inventory Item Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-#### Endpoint: `/api/inventory-items/<id>`
+  ```json
+  {
+    "error": "Inventory item not found"
+  }
+  ```
 
-#### Description
-Deletes an inventory item from the InventoryItems collection.
+#### 3.5 Delete an Inventory Item
 
-#### Method
-DELETE
+**Endpoint:** `/api/inventory-items/<id>`\
+**Description:** Deletes an inventory item from the `InventoryItems` collection.\
+**Method:** DELETE\
+**URL:** `<API_BASE_URL>/api/inventory-items/<id>`\
+Replace `<id>` with the `_id` of the inventory item to delete.\
+**Headers:**
 
-#### URL
-```
-http://localhost:5001/api/inventory-items/<id>
-```
-Replace `<id>` with the _id of the inventory item to delete.
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
 
-#### Headers
-Authorization: Bearer <your-jwt-token>
+1. Set the method to `DELETE`.
+2. Enter the URL: `<API_BASE_URL>/api/inventory-items/<id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
 
-#### Steps in Postman
-1. Set the method to DELETE.
-2. Enter the URL: http://localhost:5001/api/inventory-items/<id>.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-4. Click Send.
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
 
-#### Expected Response
-Status: 200 OK
-Body:
 ```json
 {
   "message": "Inventory item deleted successfully"
 }
 ```
 
-#### Error Cases
-**Inventory Item Not Found**:
-If the specified _id does not exist:
-Status: 404 Not Found
-Body:
-```json
-{
-  "error": "Inventory item not found"
-}
-```
+**Error Cases:**
 
-## 4. Orders Collection
+- **Inventory Item Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-### 4.1 Create an Order
+  ```json
+  {
+    "error": "Inventory item not found"
+  }
+  ```
 
-#### Endpoint: `/api/orders`
+### 4. Orders Collection
 
-#### Description
-Creates a new order in the Orders collection.
+#### 4.1 Create an Order
 
-#### Method
-POST
+**Endpoint:** `/api/orders`\
+**Description:** Creates a new order in the `Orders` collection.\
+**Method:** POST\
+**URL:** `<API_BASE_URL>/api/orders`\
+**Headers:**
 
-#### URL
-```
-http://localhost:5001/api/orders
-```
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
 
-#### Headers
-- Authorization: Bearer <your-jwt-token>
-- Content-Type: application/json
-
-#### Body (raw JSON)
 ```json
 {
   "itemId": "some-item-id",
   "vendorId": "some-vendor-id",
   "quantity": 10,
+  "orderDate": "some date",
+  "expectedDelivery": "some date"
   "status": "pending"
 }
 ```
 
-#### Steps in Postman
-1. Set the method to POST.
-2. Enter the URL: http://localhost:5001/api/orders.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-   - Content-Type: application/json
-4. Go to the Body tab, select raw, choose JSON, and enter the body as shown above.
-5. Click Send.
 
-#### Expected Response
-Status: 201 Created
-Body:
+**Steps in Postman:**
+
+1. Set the method to `POST`.
+2. Enter the URL: `<API_BASE_URL>/api/orders`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Go to the `Body` tab, select `raw`, choose `JSON`, and enter the body as shown above.
+5. Click `Send`.
+
+**Expected Response:**\
+**Status:** 201 Created\
+**Body:**
+
 ```json
 {
-  "_id": "some-object-id",
   "itemId": "some-item-id",
   "vendorId": "some-vendor-id",
   "quantity": 10,
-  "status": "pending",
-  "created_at": "2025-03-31T12:00:00Z"
+  "orderDate": "some date",
+  "expectedDelivery": "some date"
+  "status": "pending"
 }
 ```
 
-#### Error Cases
-**Missing Fields**:
-Body:
-```json
-{
-  "itemId": "some-item-id",
-  "quantity": 10
-}
-```
-Response:
-Status: 400 Bad Request
-Body:
-```json
-{
-  "error": "Missing required fields: itemId, vendorId, quantity, status"
-}
-```
+**Error Cases:**
 
-### 4.2 Read Orders
+- **Missing Fields:**\
+  **Body:**
 
-#### Endpoint: `/api/orders`
+  ```json
+  {
+    "itemId": "some-item-id",
+    "quantity": 10
+  }
+  ```
 
-#### Description
-Retrieves all orders from the Orders collection.
+  **Response:**\
+  **Status:** 400 Bad Request\
+  **Body:**
 
-#### Method
-GET
+  ```json
+  {
+    "error": "Missing required fields: itemId, vendorId, quantity, status"
+  }
+  ```
 
-#### URL
-```
-http://localhost:5001/api/orders
-```
+#### 4.2 Read Orders
 
-#### Headers
-Authorization: Bearer <your-jwt-token>
+**Endpoint:** `/api/orders`\
+**Description:** Retrieves all orders from the `Orders` collection.\
+**Method:** GET\
+**URL:** `<API_BASE_URL>/api/orders`\
+**Headers:**
 
-#### Steps in Postman
-1. Set the method to GET.
-2. Enter the URL: http://localhost:5001/api/orders.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-4. Click Send.
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
 
-#### Expected Response
-Status: 200 OK
-Body:
+1. Set the method to `GET`.
+2. Enter the URL: `<API_BASE_URL>/api/orders`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
 ```json
 [
   {
     "_id": "some-object-id",
-    "itemId": "some-item-id",
-    "vendorId": "some-vendor-id",
-    "quantity": 10,
-    "status": "pending",
-    "created_at": "2025-03-31T12:00:00Z"
+      "itemId": "some-item-id",
+      "vendorId": "some-vendor-id",
+      "quantity": 10,
+      "orderDate": "some date",
+      "expectedDelivery": "some date"
+      "status": "pending"
   }
 ]
 ```
 
-#### Error Cases
-**Unauthorized**:
-If no token is provided or the token is invalid:
-Status: 401 Unauthorized
-Body:
-```json
-{
-  "msg": "Missing Authorization Header"
-}
-```
+**Error Cases:**
 
-### 4.3 Update an Order
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
 
-#### Endpoint: `/api/orders/<id>`
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
 
-#### Description
-Updates an existing order in the Orders collection.
+#### 4.3 Update an Order
 
-#### Method
-PUT
+**Endpoint:** `/api/orders/<id>`\
+**Description:** Updates an existing order in the `Orders` collection.\
+**Method:** PUT\
+**URL:** `<API_BASE_URL>/api/orders/<id>`\
+Replace `<id>` with the `_id` of the order to update.\
+**Headers:**
 
-#### URL
-```
-http://localhost:5001/api/orders/<id>
-```
-Replace `<id>` with the _id of the order to update.
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
 
-#### Headers
-- Authorization: Bearer <your-jwt-token>
-- Content-Type: application/json
-
-#### Body (raw JSON)
 ```json
 {
   "quantity": 20,
@@ -979,103 +1327,94 @@ Replace `<id>` with the _id of the order to update.
 }
 ```
 
-#### Steps in Postman
-1. Set the method to PUT.
-2. Enter the URL: http://localhost:5001/api/orders/<id>.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-   - Content-Type: application/json
-4. Go to the Body tab, select raw, choose JSON, and enter the body as shown above.
-5. Click Send.
+**Steps in Postman:**
 
-#### Expected Response
-Status: 200 OK
-Body:
+1. Set the method to `PUT`.
+2. Enter the URL: `<API_BASE_URL>/api/orders/<id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Go to the `Body` tab, select `raw`, choose `JSON`, and enter the body as shown above.
+5. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
 ```json
 {
   "message": "Order updated successfully"
 }
 ```
 
-#### Error Cases
-**Order Not Found**:
-If the specified _id does not exist:
-Status: 404 Not Found
-Body:
-```json
-{
-  "error": "Order not found"
-}
-```
+**Error Cases:**
 
-### 4.4 Delete an Order
+- **Order Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-#### Endpoint: `/api/orders/<id>`
+  ```json
+  {
+    "error": "Order not found"
+  }
+  ```
 
-#### Description
-Deletes an order from the Orders collection.
+#### 4.4 Delete an Order
 
-#### Method
-DELETE
+**Endpoint:** `/api/orders/<id>`\
+**Description:** Deletes an order from the `Orders` collection.\
+**Method:** DELETE\
+**URL:** `<API_BASE_URL>/api/orders/<id>`\
+Replace `<id>` with the `_id` of the order to delete.\
+**Headers:**
 
-#### URL
-```
-http://localhost:5001/api/orders/<id>
-```
-Replace `<id>` with the _id of the order to delete.
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
 
-#### Headers
-Authorization: Bearer <your-jwt-token>
+1. Set the method to `DELETE`.
+2. Enter the URL: `<API_BASE_URL>/api/orders/<id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
 
-#### Steps in Postman
-1. Set the method to DELETE.
-2. Enter the URL: http://localhost:5001/api/orders/<id>.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-4. Click Send.
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
 
-#### Expected Response
-Status: 200 OK
-Body:
 ```json
 {
   "message": "Order deleted successfully"
 }
 ```
 
-#### Error Cases
-**Order Not Found**:
-If the specified _id does not exist:
-Status: 404 Not Found
-Body:
-```json
-{
-  "error": "Order not found"
-}
-```
+**Error Cases:**
 
-## 5. VendorItems Collection
+- **Order Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-### 5.1 Create a Vendor Item
+  ```json
+  {
+    "error": "Order not found"
+  }
+  ```
 
-#### Endpoint: `/api/vendor-items`
+### 5. VendorItems Collection
 
-#### Description
-Creates a new vendor item in the VendorItems collection.
+#### 5.1 Create a Vendor Item
 
-#### Method
-POST
+**Endpoint:** `/api/vendor-items`\
+**Description:** Creates a new vendor item in the `VendorItems` collection.\
+**Method:** POST\
+**URL:** `<API_BASE_URL>/api/vendor-items`\
+**Headers:**
 
-#### URL
-```
-http://localhost:5001/api/vendor-items
-```
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
 
-#### Headers
-- Authorization: Bearer <your-jwt-token>
-- Content-Type: application/json
-
-#### Body (raw JSON)
 ```json
 {
   "vendorId": "some-vendor-id",
@@ -1084,18 +1423,20 @@ http://localhost:5001/api/vendor-items
 }
 ```
 
-#### Steps in Postman
-1. Set the method to POST.
-2. Enter the URL: http://localhost:5001/api/vendor-items.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-   - Content-Type: application/json
-4. Go to the Body tab, select raw, choose JSON, and enter the body as shown above.
-5. Click Send.
+**Steps in Postman:**
 
-#### Expected Response
-Status: 201 Created
-Body:
+1. Set the method to `POST`.
+2. Enter the URL: `<API_BASE_URL>/api/vendor-items`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Go to the `Body` tab, select `raw`, choose `JSON`, and enter the body as shown above.
+5. Click `Send`.
+
+**Expected Response:**\
+**Status:** 201 Created\
+**Body:**
+
 ```json
 {
   "_id": "some-object-id",
@@ -1106,196 +1447,234 @@ Body:
 }
 ```
 
-#### Error Cases
-**Missing Fields**:
-Body:
-```json
-{
-  "vendorId": "some-vendor-id",
-  "price": 19.99
-}
-```
-Response:
-Status: 400 Bad Request
-Body:
-```json
-{
-  "error": "Missing required fields: vendorId, itemId, price"
-}
-```
+**Error Cases:**
 
-### 5.2 Read Vendor Items
+- **Missing Fields:**\
+  **Body:**
 
-#### Endpoint: `/api/vendor-items`
+  ```json
+  {
+    "vendorId": "some-vendor-id",
+    "price": 19.99
+  }
+  ```
 
-#### Description
-Retrieves all vendor items from the VendorItems collection.
+  **Response:**\
+  **Status:** 400 Bad Request\
+  **Body:**
 
-#### Method
-GET
+  ```json
+  {
+    "error": "Missing required fields: vendorId, itemId, price"
+  }
+  ```
 
-#### URL
-```
-http://localhost:5001/api/vendor-items
-```
+#### 5.2 Read Vendor Items
 
-#### Headers
-Authorization: Bearer <your-jwt-token>
+**Endpoint:** `/api/vendor-items`\
+**Description:** Retrieves all vendor items from the `VendorItems` collection.\
+**Method:** GET\
+**URL:** `<API_BASE_URL>/api/vendor-items`\
+**Headers:**
 
-#### Steps in Postman
-1. Set the method to GET.
-2. Enter the URL: http://localhost:5001/api/vendor-items.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-4. Click Send.
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
 
-#### Expected Response
-Status: 200 OK
-Body:
+1. Set the method to `GET`.
+2. Enter the URL: `<API_BASE_URL>/api/vendor-items`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
 ```json
 [
   {
     "_id": "some-object-id",
     "vendorId": "some-vendor-id",
     "itemId": "some-item-id",
-    "price": 19.99,
     "created_at": "2025-03-31T12:00:00Z"
   }
 ]
 ```
 
-#### Error Cases
-**Unauthorized**:
-If no token is provided or the token is invalid:
-Status: 401 Unauthorized
-Body:
+**Error Cases:**
+
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
+
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
+
+#### 5.3 Read a Specific Vendor Item
+
+**Endpoint:** `/api/vendor-items/<vendor_item_id>`\
+**Description:** Retrieves a specific vendor item by its `_id` from the `VendorItems` collection.\
+**Method:** GET\
+**URL:** `<API_BASE_URL>/api/vendor-items/<vendor_item_id>`\
+Replace `<vendor_item_id>` with the `_id` of the vendor item to retrieve.\
+**Headers:**
+
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
+
+1. Set the method to `GET`.
+2. Enter the URL: `<API_BASE_URL>/api/vendor-items/<vendor_item_id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
 ```json
 {
-  "msg": "Missing Authorization Header"
+  "_id": "some-object-id",
+  "vendorId": "some-vendor-id",
+  "itemId": "some-item-id",
+  "created_at": "2025-03-31T12:00:00Z"
 }
 ```
 
-### 5.3 Update a Vendor Item
+**Error Cases:**
 
-#### Endpoint: `/api/vendor-items/<id>`
+- **Vendor Item Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-#### Description
-Updates an existing vendor item in the VendorItems collection.
+  ```json
+  {
+    "error": "Vendor item not found"
+  }
+  ```
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
 
-#### Method
-PUT
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
 
-#### URL
-```
-http://localhost:5001/api/vendor-items/<id>
-```
-Replace `<id>` with the _id of the vendor item to update.
+#### 5.4 Update a Vendor Item
 
-#### Headers
-- Authorization: Bearer <your-jwt-token>
-- Content-Type: application/json
+**Endpoint:** `/api/vendor-items/<id>`\
+**Description:** Updates an existing vendor item in the `VendorItems` collection.\
+**Method:** PUT\
+**URL:** `<API_BASE_URL>/api/vendor-items/<id>`\
+Replace `<id>` with the `_id` of the vendor item to update.\
+**Headers:**
 
-#### Body (raw JSON)
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
+
 ```json
 {
   "price": 24.99
 }
 ```
 
-#### Steps in Postman
-1. Set the method to PUT.
-2. Enter the URL: http://localhost:5001/api/vendor-items/<id>.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-   - Content-Type: application/json
-4. Go to the Body tab, select raw, choose JSON, and enter the body as shown above.
-5. Click Send.
+**Steps in Postman:**
 
-#### Expected Response
-Status: 200 OK
-Body:
+1. Set the method to `PUT`.
+2. Enter the URL: `<API_BASE_URL>/api/vendor-items/<id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Go to the `Body` tab, select `raw`, choose `JSON`, and enter the body as shown above.
+5. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
 ```json
 {
   "message": "Vendor item updated successfully"
 }
 ```
 
-#### Error Cases
-**Vendor Item Not Found**:
-If the specified _id does not exist:
-Status: 404 Not Found
-Body:
-```json
-{
-  "error": "Vendor item not found"
-}
-```
+**Error Cases:**
 
-### 5.4 Delete a Vendor Item
+- **Vendor Item Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-#### Endpoint: `/api/vendor-items/<id>`
+  ```json
+  {
+    "error": "Vendor item not found"
+  }
+  ```
 
-#### Description
-Deletes a vendor item from the VendorItems collection.
+#### 5.5 Delete a Vendor Item
 
-#### Method
-DELETE
+**Endpoint:** `/api/vendor-items/<id>`\
+**Description:** Deletes a vendor item from the `VendorItems` collection.\
+**Method:** DELETE\
+**URL:** `<API_BASE_URL>/api/vendor-items/<id>`\
+Replace `<id>` with the `_id` of the vendor item to delete.\
+**Headers:**
 
-#### URL
-```
-http://localhost:5001/api/vendor-items/<id>
-```
-Replace `<id>` with the _id of the vendor item to delete.
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
 
-#### Headers
-Authorization: Bearer <your-jwt-token>
+1. Set the method to `DELETE`.
+2. Enter the URL: `<API_BASE_URL>/api/vendor-items/<id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
 
-#### Steps in Postman
-1. Set the method to DELETE.
-2. Enter the URL: http://localhost:5001/api/vendor-items/<id>.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-4. Click Send.
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
 
-#### Expected Response
-Status: 200 OK
-Body:
 ```json
 {
   "message": "Vendor item deleted successfully"
 }
 ```
 
-#### Error Cases
-**Vendor Item Not Found**:
-If the specified _id does not exist:
-Status: 404 Not Found
-Body:
-```json
-{
-  "error": "Vendor item not found"
-}
-```
+**Error Cases:**
 
-## 6. Notifications Collection
+- **Vendor Item Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-### 6.1 Create a Notification
+  ```json
+  {
+    "error": "Vendor item not found"
+  }
+  ```
 
-**Endpoint:** `/api/notifications`
+### 6. Notifications Collection
 
-**Description:** Creates a new notification in the Notifications collection.
+#### 6.1 Create a Notification
 
-**Method:** `POST`
-
-**URL:** `http://localhost:5001/api/notifications`
-
+**Endpoint:** `/api/notifications`\
+**Description:** Creates a new notification in the `Notifications` collection.\
+**Method:** POST\
+**URL:** `<API_BASE_URL>/api/notifications`\
 **Headers:**
-```
-Authorization: Bearer <your-jwt-token>
-Content-Type: application/json
-```
 
-**Body (raw JSON):**
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
+
 ```json
 {
   "message": "New notification message"
@@ -1304,19 +1683,18 @@ Content-Type: application/json
 
 **Steps in Postman:**
 
-1. Set the method to POST.
-2. Enter the URL: http://localhost:5001/api/notifications.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-   - Content-Type: application/json
-4. Go to the Body tab, select raw, choose JSON, and enter the body as shown above.
-5. Click Send.
+1. Set the method to `POST`.
+2. Enter the URL: `<API_BASE_URL>/api/notifications`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Go to the `Body` tab, select `raw`, choose `JSON`, and enter the body as shown above.
+5. Click `Send`.
 
-**Expected Response:**
+**Expected Response:**\
+**Status:** 201 Created\
+**Body:**
 
-Status: 201 Created
-
-Body:
 ```json
 {
   "_id": "some-object-id",
@@ -1327,95 +1705,84 @@ Body:
 
 **Error Cases:**
 
-Missing Fields:
+- **Missing Fields:**\
+  **Body:**
 
-Body:
-```json
-{}
-```
+  ```json
+  {}
+  ```
 
-Response:
-Status: 400 Bad Request
+  **Response:**\
+  **Status:** 400 Bad Request\
+  **Body:**
 
-Body:
-```json
-{
-  "error": "Missing required field: message"
-}
-```
+  ```json
+  {
+    "error": "Missing required field: message"
+  }
+  ```
 
-### 6.2 Read Notifications
+#### 6.2 Read Notifications
 
-**Endpoint:** `/api/notifications`
-
-**Description:** Retrieves all notifications from the Notifications collection.
-
-**Method:** `GET`
-
-**URL:** `http://localhost:5001/api/notifications`
-
+**Endpoint:** `/api/notifications`\
+**Description:** Retrieves all notifications from the `Notifications` collection.\
+**Method:** GET\
+**URL:** `<API_BASE_URL>/api/notifications`\
 **Headers:**
-```
-Authorization: Bearer <your-jwt-token>
-```
 
-**Steps in Postman:**
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
 
-1. Set the method to GET.
-2. Enter the URL: http://localhost:5001/api/notifications.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-4. Click Send.
+1. Set the method to `GET`.
+2. Enter the URL: `<API_BASE_URL>/api/notifications`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
 
-**Expected Response:**
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
 
-Status: 200 OK
-
-Body:
 ```json
 [
   {
     "_id": "some-object-id",
+    "type": "lowStock",
     "message": "New notification message",
-    "created_at": "2025-03-31T12:00:00Z"
+    "timestamp": "2025-03-31T12:00:00Z",
+    "recipient": "general_channel",
+    "read": true
   }
 ]
 ```
 
+
 **Error Cases:**
 
-Unauthorized:
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
 
-If no token is provided or the token is invalid:
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
 
-Status: 401 Unauthorized
+#### 6.3 Update a Notification
 
-Body:
-```json
-{
-  "msg": "Missing Authorization Header"
-}
-```
-
-### 6.3 Update a Notification
-
-**Endpoint:** `/api/notifications/<id>`
-
-**Description:** Updates an existing notification in the Notifications collection.
-
-**Method:** `PUT`
-
-**URL:** `http://localhost:5001/api/notifications/<id>`
-
-Replace `<id>` with the _id of the notification to update.
-
+**Endpoint:** `/api/notifications/<id>`\
+**Description:** Updates an existing notification in the `Notifications` collection.\
+**Method:** PUT\
+**URL:** `<API_BASE_URL>/api/notifications/<id>`\
+Replace `<id>` with the `_id` of the notification to update.\
 **Headers:**
-```
-Authorization: Bearer <your-jwt-token>
-Content-Type: application/json
-```
 
-**Body (raw JSON):**
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
+
 ```json
 {
   "message": "Updated notification message"
@@ -1424,19 +1791,18 @@ Content-Type: application/json
 
 **Steps in Postman:**
 
-1. Set the method to PUT.
-2. Enter the URL: http://localhost:5001/api/notifications/<id>.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-   - Content-Type: application/json
-4. Go to the Body tab, select raw, choose JSON, and enter the body as shown above.
-5. Click Send.
+1. Set the method to `PUT`.
+2. Enter the URL: `<API_BASE_URL>/api/notifications/<id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Go to the `Body` tab, select `raw`, choose `JSON`, and enter the body as shown above.
+5. Click `Send`.
 
-**Expected Response:**
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
 
-Status: 200 OK
-
-Body:
 ```json
 {
   "message": "Notification updated successfully"
@@ -1445,89 +1811,116 @@ Body:
 
 **Error Cases:**
 
-Notification Not Found:
+- **Notification Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-If the specified _id does not exist:
+  ```json
+  {
+    "error": "Notification not found"
+  }
+  ```
 
-Status: 404 Not Found
+#### 6.4 Mark Notifications as Read
 
-Body:
-```json
-{
-  "error": "Notification not found"
-}
-```
-
-### 6.4 Delete a Notification
-
-**Endpoint:** `/api/notifications/<id>`
-
-**Description:** Deletes a notification from the Notifications collection.
-
-**Method:** `DELETE`
-
-**URL:** `http://localhost:5001/api/notifications/<id>`
-
-Replace `<id>` with the _id of the notification to delete.
-
+**Endpoint:** `/api/notifications/mark-read`\
+**Description:** Marks all notifications as read in the `Notifications` collection.\
+**Method:** PUT\
+**URL:** `<API_BASE_URL>/api/notifications/mark-read`\
 **Headers:**
-```
-Authorization: Bearer <your-jwt-token>
-```
 
-**Steps in Postman:**
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
 
-1. Set the method to DELETE.
-2. Enter the URL: http://localhost:5001/api/notifications/<id>.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-4. Click Send.
+1. Set the method to `PUT`.
+2. Enter the URL: `<API_BASE_URL>/api/notifications/mark-read`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
 
-**Expected Response:**
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
 
-Status: 200 OK
-
-Body:
 ```json
 {
-  "message": "Notification deleted successfully"
+      "_id": "some-object-id",
+    "type": "lowStock",
+    "message": "New notification message",
+    "timestamp": "2025-03-31T12:00:00Z",
+    "recipient": "general_channel",
+    "read": true // change from false to true
 }
 ```
 
 **Error Cases:**
 
-Notification Not Found:
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
 
-If the specified _id does not exist:
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
 
-Status: 404 Not Found
+#### 6.5 Delete a Notification
 
-Body:
+**Endpoint:** `/api/notifications`\
+**Description:** Deletes notifications from the `Notifications` collection.\
+**Method:** DELETE\
+**URL:** `<API_BASE_URL>/api/notifications`\
+**Headers:**
+
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
+
+1. Set the method to `DELETE`.
+2. Enter the URL: `<API_BASE_URL>/api/notifications`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
 ```json
 {
-  "error": "Notification not found"
+  "message": "Notifications deleted successfully"
 }
 ```
 
-## 7. Logs Collection
+**Error Cases:**
 
-### 7.1 Create a Log
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
 
-**Endpoint:** `/api/logs`
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
 
-**Description:** Creates a new log in the Logs collection.
+### 7. Logs Collection
 
-**Method:** `POST`
+#### 7.1 Create a Log
 
-**URL:** `http://localhost:5001/api/logs`
-
+**Endpoint:** `/api/logs`\
+**Description:** Creates a new log in the `Logs` collection.\
+**Method:** POST\
+**URL:** `<API_BASE_URL>/api/logs`\
 **Headers:**
-```
-Authorization: Bearer <your-jwt-token>
-Content-Type: application/json
-```
 
-**Body (raw JSON):**
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
+
 ```json
 {
   "userId": "some-user-id",
@@ -1540,19 +1933,18 @@ Content-Type: application/json
 
 **Steps in Postman:**
 
-1. Set the method to POST.
-2. Enter the URL: http://localhost:5001/api/logs.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-   - Content-Type: application/json
-4. Go to the Body tab, select raw, choose JSON, and enter the body as shown above.
-5. Click Send.
+1. Set the method to `POST`.
+2. Enter the URL: `<API_BASE_URL>/api/logs`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Go to the `Body` tab, select `raw`, choose `JSON`, and enter the body as shown above.
+5. Click `Send`.
 
-**Expected Response:**
+**Expected Response:**\
+**Status:** 201 Created\
+**Body:**
 
-Status: 201 Created
-
-Body:
 ```json
 {
   "_id": "some-object-id",
@@ -1567,57 +1959,49 @@ Body:
 
 **Error Cases:**
 
-Missing Fields:
+- **Missing Fields:**\
+  **Body:**
 
-Body:
-```json
-{
-  "userId": "some-user-id",
-  "details": {
-    "key": "value"
+  ```json
+  {
+    "userId": "some-user-id",
+    "details": {
+      "key": "value"
+    }
   }
-}
-```
+  ```
 
-Response:
+  **Response:**\
+  **Status:** 400 Bad Request\
+  **Body:**
 
-Status: 400 Bad Request
+  ```json
+  {
+    "error": "Missing required fields: userId, action"
+  }
+  ```
 
-Body:
-```json
-{
-  "error": "Missing required fields: userId, action"
-}
-```
+#### 7.2 Read Logs
 
-### 7.2 Read Logs
-
-**Endpoint:** `/api/logs`
-
-**Description:** Retrieves all logs from the Logs collection.
-
-**Method:** `GET`
-
-**URL:** `http://localhost:5001/api/logs`
-
+**Endpoint:** `/api/logs`\
+**Description:** Retrieves all logs from the `Logs` collection.\
+**Method:** GET\
+**URL:** `<API_BASE_URL>/api/logs`\
 **Headers:**
-```
-Authorization: Bearer <your-jwt-token>
-```
 
-**Steps in Postman:**
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
 
-1. Set the method to GET.
-2. Enter the URL: http://localhost:5001/api/logs.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-4. Click Send.
+1. Set the method to `GET`.
+2. Enter the URL: `<API_BASE_URL>/api/logs`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
 
-**Expected Response:**
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
 
-Status: 200 OK
-
-Body:
 ```json
 [
   {
@@ -1634,38 +2018,30 @@ Body:
 
 **Error Cases:**
 
-Unauthorized:
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
 
-If no token is provided or the token is invalid:
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
 
-Status: 401 Unauthorized
+#### 7.3 Update a Log
 
-Body:
-```json
-{
-  "msg": "Missing Authorization Header"
-}
-```
-
-### 7.3 Update a Log
-
-**Endpoint:** `/api/logs/<id>`
-
-**Description:** Updates an existing log in the Logs collection.
-
-**Method:** `PUT`
-
-**URL:** `http://localhost:5001/api/logs/<id>`
-
-Replace `<id>` with the _id of the log to update.
-
+**Endpoint:** `/api/logs/<id>`\
+**Description:** Updates an existing log in the `Logs` collection.\
+**Method:** PUT\
+**URL:** `<API_BASE_URL>/api/logs/<id>`\
+Replace `<id>` with the `_id` of the log to update.\
 **Headers:**
-```
-Authorization: Bearer <your-jwt-token>
-Content-Type: application/json
-```
 
-**Body (raw JSON):**
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
+
 ```json
 {
   "action": "updated-action",
@@ -1677,19 +2053,18 @@ Content-Type: application/json
 
 **Steps in Postman:**
 
-1. Set the method to PUT.
-2. Enter the URL: http://localhost:5001/api/logs/<id>.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-   - Content-Type: application/json
-4. Go to the Body tab, select raw, choose JSON, and enter the body as shown above.
-5. Click Send.
+1. Set the method to `PUT`.
+2. Enter the URL: `<API_BASE_URL>/api/logs/<id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Go to the `Body` tab, select `raw`, choose `JSON`, and enter the body as shown above.
+5. Click `Send`.
 
-**Expected Response:**
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
 
-Status: 200 OK
-
-Body:
 ```json
 {
   "message": "Log updated successfully"
@@ -1698,49 +2073,39 @@ Body:
 
 **Error Cases:**
 
-Log Not Found:
+- **Log Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-If the specified _id does not exist:
+  ```json
+  {
+    "error": "Log not found"
+  }
+  ```
 
-Status: 404 Not Found
+#### 7.4 Delete a Log
 
-Body:
-```json
-{
-  "error": "Log not found"
-}
-```
-
-### 7.4 Delete a Log
-
-**Endpoint:** `/api/logs/<id>`
-
-**Description:** Deletes a log from the Logs collection.
-
-**Method:** `DELETE`
-
-**URL:** `http://localhost:5001/api/logs/<id>`
-
-Replace `<id>` with the _id of the log to delete.
-
+**Endpoint:** `/api/logs/<id>`\
+**Description:** Deletes a log from the `Logs` collection.\
+**Method:** DELETE\
+**URL:** `<API_BASE_URL>/api/logs/<id>`\
+Replace `<id>` with the `_id` of the log to delete.\
 **Headers:**
-```
-Authorization: Bearer <your-jwt-token>
-```
 
-**Steps in Postman:**
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
 
-1. Set the method to DELETE.
-2. Enter the URL: http://localhost:5001/api/logs/<id>.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-4. Click Send.
+1. Set the method to `DELETE`.
+2. Enter the URL: `<API_BASE_URL>/api/logs/<id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
 
-**Expected Response:**
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
 
-Status: 200 OK
-
-Body:
 ```json
 {
   "message": "Log deleted successfully"
@@ -1749,122 +2114,156 @@ Body:
 
 **Error Cases:**
 
-Log Not Found:
+- **Log Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-If the specified _id does not exist:
+  ```json
+  {
+    "error": "Log not found"
+  }
+  ```
 
-Status: 404 Not Found
+### 8. InventoryUsage Collection
 
-Body:
-```json
-{
-  "error": "Log not found"
-}
-```
+#### 8.1 Create an Inventory Usage Record
 
-## 8. InventoryUsage Collection
-
-### 8.1 Create an Inventory Usage Record
-
-**Endpoint:** `/api/inventory-usage`
-
-**Description:** Creates a new inventory usage record in the InventoryUsage collection.
-
-**Method:** `POST`
-
-**URL:** `http://localhost:5001/api/inventory-usage`
-
+**Endpoint:** `/api/inventory-usage`\
+**Description:** Creates a new inventory usage record in the `InventoryUsage` collection.\
+**Method:** POST\
+**URL:** `<API_BASE_URL>/api/inventory-usage`\
 **Headers:**
-```
-Authorization: Bearer <your-jwt-token>
-Content-Type: application/json
-```
 
-**Body (raw JSON):**
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
+
 ```json
 {
   "itemId": "some-item-id",
   "userId": "some-user-id",
-  "quantityUsed": 5
+  "quantityUsed": 5,
+   "action": "daily-usages",
+  "timestamp": "some date"
 }
 ```
 
 **Steps in Postman:**
 
-1. Set the method to POST.
-2. Enter the URL: http://localhost:5001/api/inventory-usage.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-   - Content-Type: application/json
-4. Go to the Body tab, select raw, choose JSON, and enter the body as shown above.
-5. Click Send.
+1. Set the method to `POST`.
+2. Enter the URL: `<API_BASE_URL>/api/inventory-usage`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Go to the `Body` tab, select `raw`, choose `JSON`, and enter the body as shown above.
+5. Click `Send`.
 
-**Expected Response:**
+**Expected Response:**\
+**Status:** 201 Created\
+**Body:**
 
-Status: 201 Created
-
-Body:
 ```json
 {
-  "_id": "some-object-id",
   "itemId": "some-item-id",
   "userId": "some-user-id",
   "quantityUsed": 5,
-  "created_at": "2025-03-31T12:00:00Z"
+   "action": "daily-usages",
+  "timestamp": "some date"
 }
 ```
 
 **Error Cases:**
 
-Missing Fields:
+- **Missing Fields:**\
+  **Body:**
 
-Body:
-```json
-{
-  "itemId": "some-item-id",
-  "quantityUsed": 5
-}
-```
+  ```json
+  {
+    "itemId": "some-item-id",
+    "quantityUsed": 5
+  }
+  ```
 
-Response:
+  **Response:**\
+  **Status:** 400 Bad Request\
+  **Body:**
 
-Status: 400 Bad Request
+  ```json
+  {
+    "error": "Missing required fields: itemId, userId, quantityUsed"
+  }
+  ```
 
-Body:
-```json
-{
-  "error": "Missing required fields: itemId, userId, quantityUsed"
-}
-```
+#### 8.2 Read Inventory Usage Records
 
-### 8.2 Read Inventory Usage Records
-
-**Endpoint:** `/api/inventory-usage`
-
-**Description:** Retrieves all inventory usage records from the InventoryUsage collection.
-
-**Method:** `GET`
-
-**URL:** `http://localhost:5001/api/inventory-usage`
-
+**Endpoint:** `/api/inventory-usage`\
+**Description:** Retrieves all inventory usage records from the `InventoryUsage` collection.\
+**Method:** GET\
+**URL:** `<API_BASE_URL>/api/inventory-usage`\
 **Headers:**
+
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
+
+1. Set the method to `GET`.
+2. Enter the URL: `<API_BASE_URL>/api/inventory-usage`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
+```json
+[
+  {
+    "_id": "some-object-id",
+      "itemId": "some-item-id",
+      "userId": "some-user-id",
+      "quantityUsed": 5,
+      "action": "daily-usages",
+      "timestamp": "some date"
+  }
+]
 ```
-Authorization: Bearer <your-jwt-token>
-```
 
-**Steps in Postman:**
+**Error Cases:**
 
-1. Set the method to GET.
-2. Enter the URL: http://localhost:5001/api/inventory-usage.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-4. Click Send.
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
 
-**Expected Response:**
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
 
-Status: 200 OK
+#### 8.3 Read Usage by Item
 
-Body:
+**Endpoint:** `/api/inventory-usage/item/<item_id>`\
+**Description:** Retrieves all inventory usage records for a specific item from the `InventoryUsage` collection.\
+**Method:** GET\
+**URL:** `<API_BASE_URL>/api/inventory-usage/item/<item_id>`\
+Replace `<item_id>` with the `_id` of the item.\
+**Headers:**
+
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
+
+1. Set the method to `GET`.
+2. Enter the URL: `<API_BASE_URL>/api/inventory-usage/item/<item_id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
 ```json
 [
   {
@@ -1872,45 +2271,48 @@ Body:
     "itemId": "some-item-id",
     "userId": "some-user-id",
     "quantityUsed": 5,
-    "created_at": "2025-03-31T12:00:00Z"
+    "action": "daily-usages",
+    "timestamp": "some date"
   }
 ]
 ```
 
 **Error Cases:**
 
-Unauthorized:
+- **Item Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-If no token is provided or the token is invalid:
+  ```json
+  {
+    "error": "Item not found"
+  }
+  ```
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
 
-Status: 401 Unauthorized
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
 
-Body:
-```json
-{
-  "msg": "Missing Authorization Header"
-}
-```
+#### 8.4 Update an Inventory Usage Record
 
-### 8.3 Update an Inventory Usage Record
-
-**Endpoint:** `/api/inventory-usage/<id>`
-
-**Description:** Updates an existing inventory usage record in the InventoryUsage collection.
-
-**Method:** `PUT`
-
-**URL:** `http://localhost:5001/api/inventory-usage/<id>`
-
-Replace `<id>` with the _id of the inventory usage record to update.
-
+**Endpoint:** `/api/inventory-usage/<id>`\
+**Description:** Updates an existing inventory usage record in the `InventoryUsage` collection.\
+**Method:** PUT\
+**URL:** `<API_BASE_URL>/api/inventory-usage/<id>`\
+Replace `<id>` with the `_id` of the inventory usage record to update.\
 **Headers:**
-```
-Authorization: Bearer <your-jwt-token>
-Content-Type: application/json
-```
 
-**Body (raw JSON):**
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
+
 ```json
 {
   "quantityUsed": 10
@@ -1919,19 +2321,18 @@ Content-Type: application/json
 
 **Steps in Postman:**
 
-1. Set the method to PUT.
-2. Enter the URL: http://localhost:5001/api/inventory-usage/<id>.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-   - Content-Type: application/json
-4. Go to the Body tab, select raw, choose JSON, and enter the body as shown above.
-5. Click Send.
+1. Set the method to `PUT`.
+2. Enter the URL: `<API_BASE_URL>/api/inventory-usage/<id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Go to the `Body` tab, select `raw`, choose `JSON`, and enter the body as shown above.
+5. Click `Send`.
 
-**Expected Response:**
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
 
-Status: 200 OK
-
-Body:
 ```json
 {
   "message": "Inventory usage record updated successfully"
@@ -1940,49 +2341,39 @@ Body:
 
 **Error Cases:**
 
-Inventory Usage Record Not Found:
+- **Inventory Usage Record Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-If the specified _id does not exist:
+  ```json
+  {
+    "error": "Inventory usage record not found"
+  }
+  ```
 
-Status: 404 Not Found
+#### 8.5 Delete an Inventory Usage Record
 
-Body:
-```json
-{
-  "error": "Inventory usage record not found"
-}
-```
-
-### 8.4 Delete an Inventory Usage Record
-
-**Endpoint:** `/api/inventory-usage/<id>`
-
-**Description:** Deletes an inventory usage record from the InventoryUsage collection.
-
-**Method:** `DELETE`
-
-**URL:** `http://localhost:5001/api/inventory-usage/<id>`
-
-Replace `<id>` with the _id of the inventory usage record to delete.
-
+**Endpoint:** `/api/inventory-usage/<id>`\
+**Description:** Deletes an inventory usage record from the `InventoryUsage` collection.\
+**Method:** DELETE\
+**URL:** `<API_BASE_URL>/api/inventory-usage/<id>`\
+Replace `<id>` with the `_id` of the inventory usage record to delete.\
 **Headers:**
-```
-Authorization: Bearer <your-jwt-token>
-```
 
-**Steps in Postman:**
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
 
-1. Set the method to DELETE.
-2. Enter the URL: http://localhost:5001/api/inventory-usage/<id>.
-3. Go to the Headers tab and add:
-   - Authorization: Bearer <your-jwt-token>
-4. Click Send.
+1. Set the method to `DELETE`.
+2. Enter the URL: `<API_BASE_URL>/api/inventory-usage/<id>`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
 
-**Expected Response:**
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
 
-Status: 200 OK
-
-Body:
 ```json
 {
   "message": "Inventory usage record deleted successfully"
@@ -1991,39 +2382,313 @@ Body:
 
 **Error Cases:**
 
-Inventory Usage Record Not Found:
+- **Inventory Usage Record Not Found:** If the specified `_id` does not exist:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
 
-If the specified _id does not exist:
+  ```json
+  {
+    "error": "Inventory usage record not found"
+  }
+  ```
 
-Status: 404 Not Found
+### 9. SlackManagement Collection
 
-Body:
+#### 9.1 Create a Slack Management Record
+
+**Endpoint:** `/api/slack-management`\
+**Description:** Creates a new record in the `SlackManagement` collection to store Slack-related configurations, such as bot tokens, app tokens, and channel IDs.\
+**Method:** POST\
+**URL:** `<API_BASE_URL>/api/slack-management`\
+**Headers:**
+
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
+
 ```json
 {
-  "error": "Inventory usage record not found"
+  "bot_token": "xoxb-your-bot-token",
+  "app_token": "xapp-your-app-token",
+  "channel_ids": ["C1234567890"],
+  "webhook":"slackwebhooklink"
+
 }
+```
+
+**Steps in Postman:**
+
+1. Set the method to `POST`.
+2. Enter the URL: `<API_BASE_URL>/api/slack-management`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Go to the `Body` tab, select `raw`, choose `JSON`, and enter the body as shown above.
+5. Click `Send`.
+
+**Expected Response:**\
+**Status:** 201 Created\
+**Body:**
+
+```json
+{
+  "_id": "some-object-id",
+  "bot_token": "xoxb-your-bot-token",
+  "app_token": "xapp-your-app-token",
+  "channel_ids": ["C1234567890"],
+   "webhook":"slackwebhooklink"
+  "created_at": "2025-03-31T12:00:00Z"
+}
+```
+
+**Error Cases:**
+
+- **Missing Fields:**\
+  **Body:**
+
+  ```json
+  {
+    "bot_token": "xoxb-your-bot-token"
+  }
+  ```
+
+  **Response:**\
+  **Status:** 400 Bad Request\
+  **Body:**
+
+  ```json
+  {
+    "error": "Missing required fields: bot_token, app_token, channel_ids"
+  }
+  ```
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
+
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
+
+#### 9.2 Read Slack Management Records
+
+**Endpoint:** `/api/slack-management`\
+**Description:** Retrieves all records from the `SlackManagement` collection.\
+**Method:** GET\
+**URL:** `<API_BASE_URL>/api/slack-management`\
+**Headers:**
+
+- `Authorization: Bearer <your-jwt-token>`\
+  **Steps in Postman:**
+
+1. Set the method to `GET`.
+2. Enter the URL: `<API_BASE_URL>/api/slack-management`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+4. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
+```json
+[
+  {
+    "_id": "some-object-id",
+    "bot_token": "xoxb-your-bot-token",
+    "app_token": "xapp-your-app-token",
+    "channel_ids": ["C1234567890"],
+    "webhook":"slackwebhooklink"
+    "created_at": "2025-03-31T12:00:00Z"
+  }
+]
+```
+
+**Error Cases:**
+
+- **Unauthorized:** If no token is provided or the token is invalid:\
+  **Response:**\
+  **Status:** 401 Unauthorized\
+  **Body:**
+
+  ```json
+  {
+    "msg": "Missing Authorization Header"
+  }
+  ```
+
+#### 9.3 Update a Slack Management Record
+
+**Endpoint:** `/api/slack-management`\ Note: Single There should be only one document in this collection, no need to update it by specific id.
+**Description:** Updates an existing record in the `SlackManagement` collection. Note that this endpoint updates the first matching record; if multiple records exist, additional filtering may be required.\
+**Method:** PUT\
+**URL:** `<API_BASE_URL>/api/slack-management`\
+**Headers:**
+
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+  **Body (raw JSON):**
+
+```json
+{
+    "_id": "some-object-id",
+    "bot_token": "xoxb-your-bot-token",
+    "app_token": "xapp-your-app-token",
+    "channel_ids": ["C1234567890"],
+    "webhook":"slackwebhooklink"
+    "created_at": "2025-03-31T12:00:00Z"
+}
+```
+
+**Steps in Postman:**
+
+1. Set the method to `PUT`.
+2. Enter the URL: `<API_BASE_URL>/api/slackmanagement`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Go to the `Body` tab, select `raw`, choose `JSON`, and enter the body as shown above.
+5. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
+```json
+{
+  "message": "SlackManagement Updated Successifully"
+}
+```
+
+**Error Cases:**
+
+- **Slack Document Not Found:** If the specified document is deleted or fileds are missing:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
+
+  ```json
+  {
+    "error": "Error updating slack management configuration"
+  }
+  ```
+
+## Additional Endpoints
+
+### Logout
+
+**Endpoint:** `/api/logout`\ 
+**Description:** Logs the user out from the database and add the token in the RevokedTokens Collections.\
+**Method:** POST\
+**URL:** `<API_BASE_URL>/api/logout`\
+
+**Headers:**
+
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+
+**Steps in Postman:**
+
+1. Set the method to `POST`.
+2. Enter the URL: `<API_BASE_URL>/api/logout`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
+```json
+{
+  "message": "Successfully logged out".
+}
+```
+**Error Cases:**
+
+- **No Token Found:** If you are missing the JWT Token:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
+
+```json
+  {
+    "error": "Failed to Logout"
+  }
+```
+
+### Get Statistics
+
+
+**Endpoint:** `/api/stats`\ 
+**Description:** Gets the Dashboard status numbers like items, total orders, low stock itmes and total vendors.\
+**Method:** GET\
+**URL:** `<API_BASE_URL>/api/stats`\
+
+**Headers:**
+
+- `Authorization: Bearer <your-jwt-token>`
+- `Content-Type: application/json`\
+
+**Steps in Postman:**
+
+1. Set the method to `GET`.
+2. Enter the URL: `<API_BASE_URL>/api/stats`.
+3. Go to the `Headers` tab and add:
+   - `Authorization: Bearer <your-jwt-token>`
+   - `Content-Type: application/json`
+4. Click `Send`.
+
+**Expected Response:**\
+**Status:** 200 OK\
+**Body:**
+
+```json
+{
+    "total_items": "item numbers",
+    "total_categories": "total_categories",
+    "low_stock": "low_stock item numbers",
+    "total_orders_placed": "total_orders_placed",
+    "total_vendors": "total_vendors",
+}
+```
+**Error Cases:**
+
+- **No Token Found:** If you are missing the JWT Token:\
+  **Response:**\
+  **Status:** 404 Not Found\
+  **Body:**
+
+```json
+  {
+    "error": "Failed to Fetch"
+  }
 ```
 
 ## Conclusion
 
-This documentation covers the API endpoints for managing notifications, logs, and inventory usage in the Inventory Management Dashboard. All endpoints require JWT authentication using the Authorization header. The API follows REST principles with standard HTTP methods (GET, POST, PUT, DELETE) and appropriate status codes for responses.
+This documentation covers the API endpoints for managing notifications, logs, and inventory usage in the Inventory Management Dashboard. All endpoints require JWT authentication using the `Authorization` header. The API follows REST principles with standard HTTP methods (GET, POST, PUT, DELETE) and appropriate status codes for responses.
 
 ## Authentication
 
 All endpoints in this API require JWT authentication. To authenticate:
 
-1. Include the JWT token in the Authorization header of your requests:
+1. Include the JWT token in the `Authorization` header of your requests:
    - `Authorization: Bearer <your-jwt-token>`
 2. If authentication fails, you will receive a 401 Unauthorized response.
 
 ## Common Response Codes
 
-- **200 OK**: The request was successful
-- **201 Created**: A new resource was successfully created
-- **400 Bad Request**: Missing or invalid parameters
-- **401 Unauthorized**: Authentication failed
-- **404 Not Found**: The requested resource does not exist
-- **500 Internal Server Error**: An unexpected error occurred on the server
+- **200 OK:** The request was successful.
+- **201 Created:** A new resource was successfully created.
+- **400 Bad Request:** Missing or invalid parameters.
+- **401 Unauthorized:** Authentication failed.
+- **404 Not Found:** The requested resource does not exist.
+- **500 Internal Server Error:** An unexpected error occurred on the server.
 
 ## Testing with Postman
 
@@ -2031,4 +2696,4 @@ This documentation provides step-by-step instructions for testing each endpoint 
 
 ## Contact
 
-For any issues or questions regarding the API, please contact the API development team at rjaswal1634@outlook.com.
+For any issues or questions regarding the API, please contact the API development team at `rjaswal1634@outlook.com`, `ritikatheeng2002@gmail.com` and `shibampokerail@gmail.com`.
