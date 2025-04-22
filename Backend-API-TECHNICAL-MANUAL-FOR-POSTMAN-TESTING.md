@@ -1,78 +1,19 @@
-# Inventory Management Dashboard API User Manual
+---
+title: "Inventory Management Dashboard API User Manual"
+author: 
+  - Rahul Chaudhari
+  - Shibam Pokhrel
+  - Ritika Lama
+date: "Last Updated Apr 22, 2025"
+output: 
+  pdf_document:
+    toc: true
+    toc_depth: 4
+---
 
-**Rahul Chaudhari, Shibam Pokhrel, Ritika Lama**\
-**Last Updated Apr 22, 2025**
 
+\newpage
 
-## Contents
-
-- Overview
-- Base URL
-- Authentication
-- Prerequisites
-- Authentication: Obtaining a JWT Token
-- Real-Time Database Connection
-- CRUD Operations
-  - 1\. Users Collection
-    - 1.1 Create a User
-    - 1.2 Read Users
-    - 1.3 Read a Specific User
-    - 1.4 Read Current User
-    - 1.5 Update a User
-    - 1.6 Delete a User
-  - 2\. Vendors Collection
-    - 2.1 Create a Vendor
-    - 2.2 Read Vendors
-    - 2.3 Read a Specific Vendor
-    - 2.4 Read Items by Vendor
-    - 2.5 Update a Vendor
-    - 2.6 Delete a Vendor
-  - 3\. InventoryItems Collection
-    - 3.1 Create an Inventory Item
-    - 3.2 Read Inventory Items
-    - 3.3 Read a Specific Inventory Item
-    - 3.4 Update an Inventory Item
-    - 3.5 Delete an Inventory Item
-  - 4\. Orders Collection
-    - 4.1 Create an Order
-    - 4.2 Read Orders
-    - 4.3 Update an Order
-    - 4.4 Delete an Order
-  - 5\. VendorItems Collection
-    - 5.1 Create a Vendor Item
-    - 5.2 Read Vendor Items
-    - 5.3 Read a Specific Vendor Item
-    - 5.4 Update a Vendor Item
-    - 5.5 Delete a Vendor Item
-  - 6\. Notifications Collection
-    - 6.1 Create a Notification
-    - 6.2 Read Notifications
-    - 6.3 Update a Notification
-    - 6.4 Mark Notifications as Read
-    - 6.5 Delete a Notification
-  - 7\. Logs Collection
-    - 7.1 Create a Log
-    - 7.2 Read Logs
-    - 7.3 Update a Log
-    - 7.4 Delete a Log
-  - 8\. InventoryUsage Collection
-    - 8.1 Create an Inventory Usage Record
-    - 8.2 Read Inventory Usage Records
-    - 8.3 Read Usage by Item
-    - 8.4 Update an Inventory Usage Record
-    - 8.5 Delete an Inventory Usage Record
-  - 9\. SlackManagement Collection
-    - 9.1 Create a Slack Management Record
-    - 9.2 Read Slack Management Records
-    - 9.3 Update a Slack Management Record
-- Additional Endpoints
-  - Logout
-  - Get Statistics
-- Conclusion
-- Authentication
-- Common Response Codes
-- Testing with Postman
-- Contact
 
 ## Overview
 
@@ -107,14 +48,15 @@ Most endpoints require a JWT token for authentication. You must first authentica
    - Ensure a `.env` file exists in the `flask-backend` directory with MongoDB connection details:
 
      ```
-     DB_NAME=union_involvement
+     DB_NAME=DATABASE_NAME
      USERNAME=your_username
      PASSWORD=your_password
      LOCALHOST=localhost
      PORT=27017
      X-API-KEy = {API key for slackbot to access database}
      ```
-   - The application will construct the MongoDB URI as `mongodb://<USERNAME>:<PASSWORD>@<LOCALHOST>:<PORT>/<DB_NAME>`.
+   - The application will construct the MongoDB URI\
+   as `mongodb://<USERNAME>:<PASSWORD>@<LOCALHOST>:<PORT>/<DB_NAME>`.
 
 ## Authentication: Obtaining a JWT Token
 
@@ -2522,7 +2464,7 @@ Replace `<id>` with the `_id` of the inventory usage record to delete.\
 
 #### 9.3 Update a Slack Management Record
 
-**Endpoint:** `/api/slack-management`\ Note: Single There should be only one document in this collection, no need to update it by specific id.
+**Endpoint:** `/api/slack-management`\ Note: Single There should be only one document in this collection, no need to update it by specific id.\
 **Description:** Updates an existing record in the `SlackManagement` collection. Note that this endpoint updates the first matching record; if multiple records exist, additional filtering may be required.\
 **Method:** PUT\
 **URL:** `<API_BASE_URL>/api/slack-management`\
