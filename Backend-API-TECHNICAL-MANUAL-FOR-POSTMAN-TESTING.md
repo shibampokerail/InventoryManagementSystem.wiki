@@ -1,18 +1,3 @@
----
-author: 
-  - Rahul Chaudhari
-  - Shibam Pokhrel
-  - Ritika Lama
-date: "Last Updated Apr 22, 2025"
-output: 
-  pdf_document:
-    toc: true
-    toc_depth: 4
----
-
-
-
-
 
 ## Overview
 
