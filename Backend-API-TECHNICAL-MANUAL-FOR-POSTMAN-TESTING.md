@@ -1,5 +1,4 @@
 ---
-title: "Inventory Management Dashboard API User Manual"
 author: 
   - Rahul Chaudhari
   - Shibam Pokhrel
@@ -12,7 +11,7 @@ output:
 ---
 
 
-\newpage
+
 
 
 ## Overview
