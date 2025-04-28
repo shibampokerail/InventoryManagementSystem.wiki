@@ -1,1 +1,1 @@
-### The video manual and slackbot installation links are provided in the following website: `https://inventory.truman.edu/help`
+### The video manual and slackbot installation links are provided in the following website: ```https://inventory.truman.edu/help```
